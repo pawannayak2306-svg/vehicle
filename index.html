@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vehicle Service Reminder System</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            min-height: 44px;
+        }
+
+        button:active {
+            opacity: 0.8;
+        }
+
+        .reminder-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .reminder-item {
+            background: #f1f5f9;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .reminder-info {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .reminder-info strong {
+            display: block;
+            font-size: 1.1rem;
+        }
+
+        .delete-btn {
+            background-color: var(--danger);
+            width: auto;
+            padding: 0.5rem 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            button {
+                width: auto;
+                padding: 0.75rem 2rem;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--secondary);
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Vehicle Service Reminder</h1>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2>Add New Reminder</h2>
+        <form id="reminderForm">
+            <div class="grid">
+                <div class="form-group">
+                    <label for="vehicleName">Vehicle Name</label>
+                    <input type="text" id="vehicleName" placeholder="e.g. Toyota Corolla" required>
+                </div>
+                <div class="form-group">
+                    <label for="serviceType">Service Type</label>
+                    <select id="serviceType">
+                        <option value="Oil Change">Oil Change</option>
+                        <option value="Tire Rotation">Tire Rotation</option>
+                        <option value="Brake Inspection">Brake Inspection</option>
+                        <option value="Full Service">Full Service</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="serviceDate">Next Service Date</label>
+                    <input type="date" id="serviceDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="mileage">Current Mileage</label>
+                    <input type="number" id="mileage" placeholder="e.g. 50000">
+                </div>
+            </div>
+            <button type="submit">Set Reminder</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Upcoming Services</h2>
+        <div id="reminderContainer">
+            <p class="empty-state">No reminders set yet.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('reminderForm');
+    const container = document.getElementById('reminderContainer');
+
+    let reminders = JSON.parse(localStorage.getItem('vehicleReminders')) || [];
+
+    function renderReminders() {
+        if (reminders.length === 0) {
+            container.innerHTML = '<p class="empty-state">No reminders set yet.</p>';
+            return;
+        }
+
+        container.innerHTML = '<ul class="reminder-list"></ul>';
+        const list = container.querySelector('ul');
+
+        reminders.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach((item, index) => {
+            const li = document.createElement('li');
+            li.className = 'reminder-item';
+            li.innerHTML = `
+                <div class="reminder-info">
+                    <strong>${item.vehicle}</strong>
+                    <span>${item.type} - ${new Date(item.date).toLocaleDateString()}</span>
+                    <br><small>Mileage: ${item.mileage || 'N/A'}</small>
+                </div>
+                <button class="delete-btn" onclick="deleteReminder(${index})">Remove</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newReminder = {
+            vehicle: document.getElementById('vehicleName').value,
+            type: document.getElementById('serviceType').value,
+            date: document.getElementById('serviceDate').value,
+            mileage: document.getElementById('mileage').value
+        };
+
+        reminders.push(newReminder);
+        localStorage.setItem('vehicleReminders', JSON.stringify(reminders));
+        form.reset();
+        renderReminders();
+    });
+
+    window.deleteReminder = (index) => {
+        reminders.splice(index, 1);
+        localStorage.setItem('vehicleReminders', JSON.stringify(reminders));
+        renderReminders();
+    };
+
+    renderReminders();
+</script>
+
+</body>
+</html>
